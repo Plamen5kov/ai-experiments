@@ -1,0 +1,37 @@
+services:
+  vllm:
+    image: nvcr.io/nvidia/vllm:25.11-py3
+    container_name: deepseek-spark
+    runtime: nvidia
+    restart: always
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=compute,utility
+      # Blackwell-Specific Optimizations
+      - VLLM_ATTENTION_BACKEND=CUTLASS_MLA
+      - VLLM_USE_DEEP_GEMM=1
+      - VLLM_ALL2ALL_BACKEND=deepep_high_throughput
+    ports:
+      - "8000:8000"
+    volumes:
+      - ~/.cache/huggingface:/root/.cache/huggingface
+      - /dev/shm:/dev/shm
+    shm_size: '16gb'
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    command: >
+      vllm serve "deepseek-ai/DeepSeek-V3" 
+      --host 0.0.0.0 
+      --port 8000 
+      --trust-remote-code 
+      --dtype auto 
+      --kv-cache-dtype fp8 
+      --max-model-len 32768
+      --gpu-memory-utilization 0.92
+      --enforce-eager
+      --tokenizer-mode auto
